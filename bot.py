@@ -47,7 +47,7 @@ def handle_all_messages(message):
     print(f"Message received: {message.text}", flush=True)
     try:
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=message.text,
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_PROMPT,
