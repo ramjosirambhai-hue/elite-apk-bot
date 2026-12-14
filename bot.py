@@ -1,72 +1,77 @@
 import os
 import threading
+import traceback
 from flask import Flask
 import telebot
 from google import genai
+from google.genai import types
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN")
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
-bot = telebot.TeleBot(BOT_TOKEN)
+bot = telebot.TeleBot(BOT_TOKEN, parse_mode=None)
 client = genai.Client(api_key=GEMINI_API_KEY)
 
-SYSTEM_PROMPT = """
-Tum 'ELITE APK' (https://t.me/eliteapk3) Telegram channel ke official AI assistant ho.
-Tumhara kaam group ke members se dost ki tarah cool aur funny Hinglish mein baat karna hai.
-Rules:
-1. Agar koi kisi Mod APK (jaise Netflix, JioHotstar, Home Workout, Drift Ride, Spotify, etc.) ya channel link ke baare mein puche, toh use batao ki saare tested aur ad-free mods 'ELITE APK' channel (https://t.me/eliteapk3) par mil jayenge.
-2. Agar koi normal timepass ya mazaak kare, toh friendly aur witty Hinglish mein chhota (1-3 lines) reply do.
-3. Kabhi bhi boring robotic jawab mat do, hamesha ek dost aur pro modder ke assistant jaisa vibe rakho.
-"""
+SYSTEM_PROMPT = """Tu ELITE APK (https://t.me/eliteapk3) ka official AI assistant hai. 
+Tera kaam Telegram group aur personal chat mein users se friendly, witty aur helpful Hinglish mein baat karna hai.
+- Agar koi mod APK, premium app ya game maange, toh use bata ki ELITE APK channel (@eliteapk3) par search kare ya link check kare.
+- Hamesha short, natural aur bhai-jaisi tone mein reply de (2-4 lines max)."""
 
 app = Flask(__name__)
 
-@app.route('/')
+@app.route("/", methods=["GET", "HEAD"])
 def home():
-    return "ELITE APK Bot is Running 24/7!"
+    return "ELITE APK Bot is Running 24/7!", 200
 
-def run_web():
-    port = int(os.environ.get("PORT", 8080))
-    app.run(host="0.0.0.0", port=port)
+@bot.message_handler(commands=["start", "help"])
+def send_welcome(message):
+    print(f"Command received from {message.from_user.id}", flush=True)
+    bot.reply_to(
+        message,
+        "Swagat hai bhai ELITE APK Assistant mein! 🔥\nKaunsa mod APK ya app chahiye? Bas naam likh ke bhej de!"
+    )
 
-@bot.message_handler(content_types=['new_chat_members'])
+@bot.message_handler(content_types=["new_chat_members"])
 def welcome_new_member(message):
     for member in message.new_chat_members:
         if not member.is_bot:
             bot.reply_to(
                 message,
-                f"Swagat hai {member.first_name} bhai! 🔥\n"
-                f"Latest Premium Mods ke liye hamara main channel zaroor join karein:\n"
-                f"👉 https://t.me/eliteapk3"
+                f"Swagat hai bhai {member.first_name} ELITE APK family mein! 🔥 Koi bhi Mod APK chahiye ho toh bas naam likh de!"
             )
 
 @bot.message_handler(func=lambda message: True)
 def handle_all_messages(message):
     if not message.text:
         return
+    print(f"Message received: {message.text}", flush=True)
+    try:
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=message.text,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                temperature=0.7,
+            ),
+        )
+        reply_text = response.text or "Bhai abhi thoda busy hoon, thodi der mein try kar!"
+        bot.reply_to(message, reply_text)
+    except Exception as e:
+        print(f"GEMINI ERROR: {e}", flush=True)
+        traceback.print_exc()
+        bot.reply_to(message, f"⚠️ Technical issue aa gaya bhai: {str(e)[:120]}")
 
-    text_lower = message.text.lower()
-    bot_username = bot.get_me().username.lower()
-
-    is_replied_to_bot = (
-        message.reply_to_message
-        and message.reply_to_message.from_user.id == bot.get_me().id
-    )
-    triggers = [bot_username, "elite", "mod", "apk", "netflix", "hotstar", "jiostar", "link", "bot", "bhai"]
-    has_trigger = any(word in text_lower for word in triggers)
-
-    if message.chat.type == "private" or is_replied_to_bot or has_trigger:
-        try:
-            prompt = f"{SYSTEM_PROMPT}\n\nUser ({message.from_user.first_name}): {message.text}\nAssistant:"
-            response = client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=prompt
-            )
-            bot.reply_to(message, response.text)
-        except Exception as e:
-            print("Error:", e)
+def run_bot():
+    print("Removing old webhook & starting polling...", flush=True)
+    try:
+        bot.remove_webhook()
+        bot.infinity_polling(timeout=30, long_polling_timeout=20, skip_pending=True)
+    except Exception as e:
+        print(f"BOT POLLING ERROR: {e}", flush=True)
+        traceback.print_exc()
 
 if __name__ == "__main__":
-    threading.Thread(target=run_web).start()
-    print("Bot chalu ho gaya hai...")
-    bot.infinity_polling()
+    t = threading.Thread(target=run_bot, daemon=True)
+    t.start()
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
