@@ -1,4 +1,5 @@
 import os
+import time
 import threading
 import traceback
 from flask import Flask
@@ -64,13 +65,15 @@ def handle_all_messages(message):
         bot.reply_to(message, f"⚠️ Technical issue aa gaya bhai: {str(e)[:120]}")
 
 def run_bot():
-    print("Removing old webhook & starting polling...", flush=True)
-    try:
-        bot.remove_webhook()
-        bot.infinity_polling(timeout=30, long_polling_timeout=20, skip_pending=True)
-    except Exception as e:
-        print(f"BOT POLLING ERROR: {e}", flush=True)
-        traceback.print_exc()
+    time.sleep(5)
+    while True:
+        try:
+            print("Starting bot polling...", flush=True)
+            bot.remove_webhook()
+            bot.infinity_polling(timeout=30, long_polling_timeout=20, skip_pending=True)
+        except Exception as e:
+            print(f"BOT POLLING ERROR (retrying in 5s): {e}", flush=True)
+            time.sleep(5)
 
 if __name__ == "__main__":
     t = threading.Thread(target=run_bot, daemon=True)
