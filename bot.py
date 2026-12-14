@@ -12,9 +12,11 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 bot = telebot.TeleBot(BOT_TOKEN, parse_mode=None)
 client = genai.Client(api_key=GEMINI_API_KEY)
 
-SYSTEM_PROMPT = """Tu ELITE APK (https://t.me/eliteapk3) ka official AI assistant hai. 
+SYSTEM_PROMPT = """Tu ELITE APK (https://t.me/+oFUcyqwt5LJmZjQ9) ka official AI assistant hai. 
 Tera kaam Telegram group aur personal chat mein users se friendly, witty aur helpful Hinglish mein baat karna hai.
-- Agar koi mod APK, premium app ya game maange, toh use bata ki ELITE APK channel (@eliteapk3) par search kare ya link check kare.
+- Agar koi mod APK, premium app ya game maange, toh use bata ki hamare official channel par jaakar search kare aur yeh link de: https://t.me/+oFUcyqwt5LJmZjQ9
+- Purana username @eliteapk3 kabhi mat likhna, hamesha sirf https://t.me/+oFUcyqwt5LJmZjQ9 link hi dena.
+- Kabhi bhi text mein ** (double stars) ka use mat karna, normal clean text mein reply dena.
 - Hamesha short, natural aur bhai-jaisi tone mein reply de (2-4 lines max)."""
 
 app = Flask(__name__)
@@ -28,7 +30,7 @@ def send_welcome(message):
     print(f"Command received from {message.from_user.id}", flush=True)
     bot.reply_to(
         message,
-        "Swagat hai bhai ELITE APK Assistant mein! 🔥\nKaunsa mod APK ya app chahiye? Bas naam likh ke bhej de!"
+        "Swagat hai bhai ELITE APK Assistant mein! 🔥\nKaunsa mod APK ya app chahiye? Bas naam likh ke bhej de!\n\nOfficial Channel: https://t.me/+oFUcyqwt5LJmZjQ9"
     )
 
 @bot.message_handler(content_types=["new_chat_members"])
@@ -37,7 +39,7 @@ def welcome_new_member(message):
         if not member.is_bot:
             bot.reply_to(
                 message,
-                f"Swagat hai bhai {member.first_name} ELITE APK family mein! 🔥 Koi bhi Mod APK chahiye ho toh bas naam likh de!"
+                f"Swagat hai bhai {member.first_name} ELITE APK family mein! 🔥 Koi bhi Mod APK chahiye ho toh bas naam likh de!\n\nChannel Link: https://t.me/+oFUcyqwt5LJmZjQ9"
             )
 
 @bot.message_handler(func=lambda message: True)
